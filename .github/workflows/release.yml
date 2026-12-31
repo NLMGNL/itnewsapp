@@ -1,11 +1,11 @@
-# Test bij elke push. Een tag v<versie> bouwt daarnaast de DMG's en zet ze in een GitHub-release.
+# Elke push test de app en bouwt de DMG's (te downloaden bij de run, onder Artifacts).
+# Op main komt er een GitHub-release bij als de versie uit package.json er nog geen heeft.
 # De bouw draait op Linux; het proefdraaien op een Mac houdt de release niet tegen.
 name: Bouw
 
 on:
   push:
     branches: ['**']
-    tags: ['v*']
 
 permissions:
   contents: read
@@ -20,18 +20,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
 
-  release:
-    if: github.ref_type == 'tag'
+  dmg:
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - name: Tag en package.json hebben dezelfde versie
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: sudo apt-get update && sudo apt-get install -y genisoimage
       - uses: actions/cache@v4
         id: rcodesign
@@ -40,22 +35,39 @@ jobs:
         run: cargo install apple-codesign --version 0.29.0 --locked
       - run: npm ci
       - run: npm run dist
-      - name: Publiceer de release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/*.dmg --verify-tag --title "IT News App ${GITHUB_REF_NAME#v}" --generate-notes
+      - uses: actions/upload-artifact@v4
+        with: { name: dmg-arm64, path: release/*-arm64.dmg, compression-level: 0, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: dmg-x64, path: release/*-x64.dmg, compression-level: 0, if-no-files-found: error }
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: dmg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" >/dev/null 2>&1; then echo "Release v$V bestaat al."; exit 0; fi
+          gh release create "v$V" dist/*.dmg --target "$GITHUB_SHA" --title "IT News App $V" --generate-notes
 
   mac:
     name: Proefdraaien op een Mac
-    needs: release
+    needs: dmg
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dmg-arm64 }
       - name: DMG openen, handtekening controleren en app starten
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*-arm64.dmg'
           hdiutil verify *.dmg
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg *.dmg
           ls -la /tmp/dmg

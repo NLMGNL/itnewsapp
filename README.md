@@ -34,6 +34,6 @@ npm start
 npm test
 ```
 
-Nieuwe versie uitbrengen: verhoog `version` in `package.json`, commit, en push een tag met dezelfde versie (`v1.0.1`). GitHub Actions bouwt dan de DMG's en maakt de release.
+GitHub Actions bouwt bij elke push de DMG's. Nieuwe versie uitbrengen: verhoog `version` in `package.json` en zet de wijziging op `main`. De release met de DMG's wordt dan vanzelf gemaakt.
 
 Lettertype: [Kode Mono](https://github.com/isaozler/kode-mono), SIL Open Font License.
