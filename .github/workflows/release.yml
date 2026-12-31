@@ -1,0 +1,70 @@
+# Test bij elke push. Een tag v<versie> bouwt daarnaast de DMG's en zet ze in een GitHub-release.
+# De bouw draait op Linux; het proefdraaien op een Mac houdt de release niet tegen.
+name: Bouw
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Tag en package.json hebben dezelfde versie
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: sudo apt-get update && sudo apt-get install -y genisoimage
+      - uses: actions/cache@v4
+        id: rcodesign
+        with: { path: ~/.cargo/bin/rcodesign, key: rcodesign-0.29.0 }
+      - if: steps.rcodesign.outputs.cache-hit != 'true'
+        run: cargo install apple-codesign --version 0.29.0 --locked
+      - run: npm ci
+      - run: npm run dist
+      - name: Publiceer de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/*.dmg --verify-tag --title "IT News App ${GITHUB_REF_NAME#v}" --generate-notes
+
+  mac:
+    name: Proefdraaien op een Mac
+    needs: release
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: DMG openen, handtekening controleren en app starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*-arm64.dmg'
+          hdiutil verify *.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg *.dmg
+          ls -la /tmp/dmg
+          ditto "/tmp/dmg/IT News App.app" "/Applications/IT News App.app"
+          codesign --verify --deep --strict --verbose=2 "/Applications/IT News App.app"
+          "/Applications/IT News App.app/Contents/MacOS/IT News App" > app.log 2>&1 &
+          PID=$!
+          sleep 15
+          cat app.log
+          kill -0 $PID
+          test -f "$HOME/Library/Application Support/IT News App/nieuws.db"
+          kill $PID

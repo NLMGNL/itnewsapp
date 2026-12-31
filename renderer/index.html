@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'">
+<title>IT News App</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <span class="logo" aria-hidden="true"><i>N</i><i>W</i><i>S</i></span>
+  <strong>IT News App</strong>
+  <span class="grow"></span>
+  <span id="status" class="pill" role="status"></span>
+  <button id="refresh" class="round">Ververs</button>
+  <button id="update" class="round">Updates</button>
+  <time id="clock"></time>
+</header>
+<nav id="tabs" aria-label="Categorieën"></nav>
+<div id="bar">
+  <h1 id="heading"></h1>
+  <span class="grow"></span>
+  <input id="search" type="search" placeholder="Zoek op titel of bron" aria-label="Zoek op titel of bron">
+  <button id="choose">Kies categorieën</button>
+  <button id="add" class="primary">Bron toevoegen</button>
+</div>
+
+<main>
+  <section id="listView" class="screen">
+    <div class="banner"><span class="stripes"></span><b id="banner"></b></div>
+    <div id="rows"></div>
+    <div id="empty" hidden></div>
+    <div class="blue"><span id="pageInfo"></span></div>
+    <div class="fast">
+      <button id="prev" class="red">◀ vorige blz</button>
+      <button id="next" class="green">volgende blz ▶</button>
+      <button id="goBreaking" class="yellow">breaking</button>
+      <button id="goSources" class="cyan">bronnen</button>
+    </div>
+  </section>
+
+  <section id="articleView" class="screen" hidden>
+    <div class="meta"><span id="artSource"></span> <span id="artDate"></span></div>
+    <div class="title"><h2 id="artTitle"></h2></div>
+    <div id="artClip"><div id="artBody" tabindex="-1"></div></div>
+    <div class="line"></div>
+    <div class="meta low"><span id="artNote"></span><span class="grow"></span><span id="artPage"></span></div>
+    <div class="fast">
+      <button id="artBack" class="red">◀ overzicht</button>
+      <button id="artPrev" class="green">vorige blz</button>
+      <button id="artNext" class="yellow">volgende blz ▶</button>
+      <button id="artWeb" class="cyan">open op site</button>
+    </div>
+  </section>
+
+  <section id="sourcesView" hidden>
+    <table>
+      <thead><tr><th>Bron</th><th>Status</th><th>Categorie</th><th>Artikelen</th><th>Bijgewerkt</th><th></th></tr></thead>
+      <tbody id="sourceRows"></tbody>
+    </table>
+    <p id="noSources">Er zijn nog geen bronnen. Klik op ‘Bron toevoegen’ om te beginnen.</p>
+  </section>
+</main>
+
+<div id="toast" role="alert" hidden></div>
+<datalist id="cats"></datalist>
+
+<dialog id="sourceDialog">
+  <form method="dialog">
+    <h3 id="srcHead"></h3>
+    <label id="srcUrlRow">Url van de site of de nieuwsfeed
+      <input id="srcUrl" type="text" placeholder="https://…" autocomplete="off" spellcheck="false">
+    </label>
+    <label>Categorie
+      <input id="srcCat" type="text" list="cats" maxlength="40" placeholder="Bijvoorbeeld: Binnenland" autocomplete="off">
+    </label>
+    <p class="error" id="srcError" role="alert"></p>
+    <div class="actions"><button type="button" data-close>Annuleer</button><button id="srcSave" class="primary">Opslaan</button></div>
+  </form>
+</dialog>
+
+<dialog id="breakingDialog">
+  <form method="dialog">
+    <h3>Breaking news</h3>
+    <p>Uit welke categorieën wil je breaking news zien?</p>
+    <div id="brkCats"></div>
+    <label>Toon artikelen van de laatste
+      <select id="brkHours"><option value="1">1 uur</option><option value="3">3 uur</option><option value="6">6 uur</option><option value="12">12 uur</option><option value="24">24 uur</option></select>
+    </label>
+    <div class="actions"><button type="button" data-close>Annuleer</button><button id="brkSave" class="primary">Opslaan</button></div>
+  </form>
+</dialog>
+
+<dialog id="messageDialog">
+  <form method="dialog">
+    <h3 id="msgHead"></h3>
+    <p id="msgText"></p>
+    <p class="error" id="msgError" role="alert"></p>
+    <div class="actions"><button type="button" data-close id="msgCancel">Sluit</button><button id="msgOk" class="primary"></button></div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

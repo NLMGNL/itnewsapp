@@ -1,0 +1,47 @@
+{
+  "name": "itnewsapp",
+  "productName": "IT News App",
+  "version": "1.0.0",
+  "description": "Nieuwslezer voor macOS in teletekststijl",
+  "author": "NLMGNL",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "node scripts/build-mac.js"
+  },
+  "build": {
+    "appId": "nl.nlmgnl.itnewsapp",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "nl",
+      "en"
+    ],
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.news",
+      "icon": "build/icon.png",
+      "identity": null
+    }
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "htmlparser2": "^12.0.0",
+    "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}
