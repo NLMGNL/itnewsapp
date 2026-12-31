@@ -1,0 +1,45 @@
+name: DMG-onderzoek
+on: { push: { branches: ['claude/**'] } }
+permissions: { contents: read }
+jobs:
+  maak:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y genisoimage
+      - uses: actions/cache@v4
+        id: r
+        with: { path: ~/.cargo/bin/rcodesign, key: rcodesign-0.29.0 }
+      - if: steps.r.outputs.cache-hit != 'true'
+        run: cargo install apple-codesign --version 0.29.0 --locked
+      - run: npm ci && sed -i 's/^  fs.rmSync(iso);//' scripts/build-mac.js && npm run dist >/dev/null 2>&1 && mkdir out && node probe/make.js release/arm64.iso && ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: out, compression-level: 0 }
+  mac:
+    needs: maak
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: probe }
+      - shell: bash {0}
+        run: |
+          for f in *.dmg; do echo "=== $f"; hdiutil imageinfo "$f" 2>&1 | grep -E "Format:|Checksum Value|error|failed|recogn" | head -5; hdiutil verify "$f" 2>&1 | tail -2
+            mkdir -p "/tmp/m-$f"; hdiutil attach -nobrowse -readonly -mountpoint "/tmp/m-$f" "$f" 2>&1 | tail -3; ls -la "/tmp/m-$f" | head -8; hdiutil detach -force "/tmp/m-$f" >/dev/null 2>&1; done
+          echo "=== referentie van Apple"; hdiutil convert g.iso -format UDZO -o ref.dmg 2>&1 | tail -2
+          python3 - <<'P'
+          import struct,plistlib
+          for n in('ref.dmg','a-huidig.dmg'):
+              b=open(n,'rb').read();k=b[-512:];print(n,k[:112].hex(),k[216:240].hex(),k[352:368].hex(),k[488:].hex())
+              o,l=struct.unpack('>QQ',k[216:232]);x=b[o:o+l];p=plistlib.loads(x)
+              for t,v in p['resource-fork'].items():
+                  for e in v:print(t,{q:w for q,w in e.items() if q!='Data'},len(e['Data']),e['Data'][:284].hex(),e['Data'][-80:].hex())
+              print(x[:900].decode())
+          P
+          echo "=== app"; mkdir -p /tmp/iso; hdiutil attach -nobrowse -readonly -mountpoint /tmp/iso g.iso | tail -2
+          ditto "/tmp/iso/IT News App.app" "/Applications/IT News App.app"; ls -la "/Applications/IT News App.app/Contents/MacOS"
+          codesign --verify --deep --strict --verbose=2 "/Applications/IT News App.app"
+          "/Applications/IT News App.app/Contents/MacOS/IT News App" > app.log 2>&1 & PID=$!
+          sleep 15; cat app.log; kill -0 $PID && echo DRAAIT; ls -la "$HOME/Library/Application Support/IT News App/"; kill $PID
