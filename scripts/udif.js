@@ -60,6 +60,7 @@ function createDmg(isoFile, dmgFile) {
   n.writeUInt32BE(entries.length);
   const table = Buffer.concat([mish, checksum(plainCrc), n, ...entries]);
 
+  // ID -1 hoort bij een hele schijf zonder partities; met een ander nummer herkent macOS de DMG niet.
   const xml = Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>resource-fork</key><dict><key>blkx</key><array><dict>

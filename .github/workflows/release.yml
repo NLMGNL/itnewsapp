@@ -1,6 +1,7 @@
 # Elke push test de app en bouwt de DMG's (te downloaden bij de run, onder Artifacts).
 # Op main komt er een GitHub-release bij als de versie uit package.json er nog geen heeft.
-# De bouw draait op Linux; het proefdraaien op een Mac houdt de release niet tegen.
+# De bouw draait op Linux. GitHub heeft vaak geen Mac vrij, dus het proefdraaien houdt de release niet
+# tegen: kijk op de branch of die test groen is, voordat je naar main gaat.
 name: Bouw
 
 on:
@@ -59,13 +60,19 @@ jobs:
           gh release create "v$V" dist/*.dmg --target "$GITHUB_SHA" --title "IT News App $V" --generate-notes
 
   mac:
-    name: Proefdraaien op een Mac
+    name: Proefdraaien op een Mac (${{ matrix.arch }})
     needs: dmg
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: macos-latest }
+          - { arch: x64, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: dmg-arm64 }
+        with: { name: 'dmg-${{ matrix.arch }}' }
       - name: DMG openen, handtekening controleren en app starten
         run: |
           hdiutil verify *.dmg
