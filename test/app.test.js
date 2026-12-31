@@ -12,6 +12,7 @@ const { parseUrl, fetchText } = require('../lib/fetch');
 const { htmlToBlocks } = require('../lib/html');
 const { extract } = require('../lib/reader');
 const updater = require('../lib/updater');
+const { TEXTS, translate, translateError } = require('../renderer/i18n');
 
 const RSS = `<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="m"><channel>
 <title>Test &amp; Nieuws</title><link>https://x.test/</link>
@@ -60,7 +61,7 @@ test('url invoer', () => {
   assert.equal(parseUrl(' nos.nl '), 'https://nos.nl/');
   assert.equal(parseUrl('feed://x.test/rss'), 'https://x.test/rss');
   assert.equal(parseUrl('feed:https://x.test/rss'), 'https://x.test/rss');
-  for (const bad of ['', 'nieuws', 'file:///etc/passwd', 'javascript:alert(1)']) assert.throws(() => parseUrl(bad), /geldige url/);
+  for (const bad of ['', 'nieuws', 'file:///etc/passwd', 'javascript:alert(1)']) assert.throws(() => parseUrl(bad), /^Error: e-url$/);
 });
 
 test('feed zoeken bij een webadres', async (t) => {
@@ -73,15 +74,15 @@ test('feed zoeken bij een webadres', async (t) => {
   assert.equal((await discover(`${base}/`, fetch)).feedUrl, `${base}/nieuws.xml`);
   assert.equal((await discover(`${base}/nieuws.xml`, fetch)).feed.items.length, 3);
   assert.equal((await discover(`${base}/blog`, fetch)).feedUrl, `${base}/feed.xml`);
-  await assert.rejects(discover(`${base}/weg`, fetch), /fout 404/);
+  await assert.rejects(discover(`${base}/weg`, fetch), /e-http:404/);
   assert.deepEqual(feedLinks('<link rel="stylesheet" href="x">', base), []);
 });
 
 test('site zonder feed, onbereikbare site en andere tekenset', async (t) => {
   const base = await server(t, { '/': { body: '<p>niets</p>' }, '/oud': { type: 'text/xml; charset=iso-8859-1', body: Buffer.from('caf\xe9', 'latin1') } });
-  await assert.rejects(discover(base, fetch), /geen nieuwsfeed/);
+  await assert.rejects(discover(base, fetch), /e-nofeed/);
   assert.equal((await fetchText(`${base}/oud`, fetch)).text, 'café');
-  await assert.rejects(fetchText('http://localhost:1/', fetch), /niet bereikbaar/);
+  await assert.rejects(fetchText('http://localhost:1/', fetch), /e-network/);
 });
 
 test('artikelen: alleen nieuwe tellen, wijzigingen bijwerken, gelezen blijft gelezen', (t) => {
@@ -113,8 +114,8 @@ test('categorieën, zoeken en bladzijden', (t) => {
   const b = add(db, 'b', ' tech ');
   const c = add(db, 'c', 'Sport');
   assert.deepEqual(db.categories(), ['Sport', 'Tech']);
-  assert.throws(() => add(db, 'a', 'Sport'), /staat al/);
-  assert.throws(() => add(db, 'd', '  '), /categorie/);
+  assert.throws(() => add(db, 'a', 'Sport'), /e-duplicate/);
+  assert.throws(() => add(db, 'd', '  '), /e-category/);
   db.saveArticles(a, Array.from({ length: 25 }, (_, i) => item(`t${i}`, { published: 1000 + i })));
   db.saveArticles(b, [item('100% raak')]);
   db.saveArticles(c, [item('goal')]);
@@ -146,6 +147,48 @@ test('breaking news: alleen gekozen categorieën en recente artikelen', (t) => {
   assert.deepEqual(db.settings().breakingCategories, ['Tech']);
 });
 
+test('volgorde van categorieën: alfabetisch, eigen volgorde en nieuwe achteraan', (t) => {
+  const db = memory(t);
+  for (const c of ['Sport', 'Économie', 'Tech', 'Buitenland']) add(db, c.toLowerCase(), c);
+  assert.deepEqual(db.categories(), ['Buitenland', 'Économie', 'Sport', 'Tech']);
+  db.orderCategories(['Tech', 'Sport', 'Buitenland', 'Économie']);
+  add(db, 'auto', 'Auto');
+  assert.deepEqual(db.categories(), ['Tech', 'Sport', 'Buitenland', 'Économie', 'Auto']);
+  assert.deepEqual(db.sources().map((s) => s.category), db.categories());
+  db.orderCategories([]);
+  assert.equal(db.categories()[0], 'Auto');
+});
+
+test('categorie verwijderen: met bronnen of bronnen verplaatsen', (t) => {
+  const db = memory(t);
+  const ids = ['Sport', 'Tech', 'Auto'].map((c) => add(db, c.toLowerCase(), c));
+  for (const id of ids) db.saveArticles(id, [item('x')]);
+  db.saveBreaking({ categories: ['Sport', 'Tech'], hours: 6 });
+  db.orderCategories(['Tech', 'Sport', 'Auto']);
+  assert.throws(() => db.removeCategory('Tech', 'Tech'), /e-category/);
+  assert.throws(() => db.removeCategory('Tech', 'Bestaat niet'), /e-category/);
+  db.removeCategory('Tech', 'Auto');
+  assert.deepEqual(db.categories(), ['Sport', 'Auto']);
+  assert.equal(db.list({ view: { type: 'category', category: 'Auto' } }).total, 2);
+  db.removeCategory('Sport');
+  assert.equal(db.list({ view: { type: 'all' } }).total, 2);
+  add(db, 'nieuw', 'Sport');
+  assert.deepEqual([db.settings().breakingCategories, db.settings().categoryOrder], [[], ['Auto']]);
+});
+
+test('vertalingen zijn compleet en enkelvoud/meervoud klopt', () => {
+  const keys = Object.keys(TEXTS.nl);
+  for (const [lang, texts] of Object.entries(TEXTS)) {
+    assert.deepEqual(Object.keys(texts), keys, lang);
+    for (const k of keys) assert.deepEqual([...new Set(texts[k].match(/\{\w\}|\|/g))].sort(), [...new Set(TEXTS.nl[k].match(/\{\w\}|\|/g))].sort(), `${lang}.${k}`);
+  }
+  assert.equal(translate('nl', 'nArticles', 1), '1 artikel');
+  assert.equal(translate('fr', 'nArticles', 0), '0 article');
+  assert.equal(translate('en', 'nArticles', 0), '0 articles');
+  assert.equal(translateError('de', 'e-http:404'), 'Die Website antwortet mit Fehler 404.');
+  assert.equal(translateError('en', 'iets anders'), 'iets anders');
+});
+
 test('tekst uit een webpagina', () => {
   const p = '<p>Dit is een alinea met genoeg tekst, komma\'s en woorden om als artikel te worden herkend door de lezer.</p>';
   const blocks = extract(`<html><head><title>T</title></head><body><nav><a href="/">Menu</a></nav><article>${p.repeat(8)}</article></body></html>`);
@@ -167,6 +210,6 @@ test('updates: versie, juiste chip en controlegetal', async (t) => {
   t.after(() => fs.rmSync(dir, { recursive: true }));
   const info = { url: `${base}/x.dmg`, name: 'x.dmg', sha256: digest };
   assert.deepEqual(fs.readFileSync(await updater.download(info, dir, fetch, () => {})), body);
-  await assert.rejects(updater.download({ ...info, name: 'y.dmg', sha256: '0'.repeat(64) }, dir, fetch, () => {}), /beschadigd/);
+  await assert.rejects(updater.download({ ...info, name: 'y.dmg', sha256: '0'.repeat(64) }, dir, fetch, () => {}), /e-damaged/);
   assert.deepEqual(fs.readdirSync(dir), ['x.dmg']);
 });

@@ -1,7 +1,7 @@
 {
   "name": "itnewsapp",
-  "productName": "IT News App",
-  "version": "1.0.1",
+  "productName": "News & Update App",
+  "version": "1.1.0",
   "description": "Nieuwslezer voor macOS in teletekststijl",
   "author": "NLMGNL",
   "private": true,
@@ -26,7 +26,9 @@
     ],
     "electronLanguages": [
       "nl",
-      "en"
+      "en",
+      "fr",
+      "de"
     ],
     "mac": {
       "target": "dir",

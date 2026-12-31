@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const ROW = 44; // hoogte van .row
 
-let st = { sources: [], categories: [], settings: { breakingCategories: [], breakingHours: 6 }, lastFetched: 0 };
+let st = { sources: [], categories: [], settings: { breakingCategories: [], breakingHours: 6 }, language: 'en', lastFetched: 0 };
 let view = { type: 'all' }; // all | breaking | category | sources
 let page = 0;
 let total = 0;
@@ -12,6 +12,11 @@ let artPage = 0;
 let artPages = 1;
 let busy = false;
 let listCall = 0;
+let newVersion = '';
+let artNote = ''; // sleutel van de tekst onder het artikel
+
+const t = (key, v) => translate(st.language, key, v);
+const locale = () => LANGUAGES[st.language].locale;
 
 function el(tag, props = {}, ...children) {
   const e = Object.assign(document.createElement(tag), props);
@@ -32,17 +37,16 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000);
 }
-const guard = (fn) => async (...a) => { try { await fn(...a); } catch (err) { toast(err.message); } };
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (err) { toast(translateError(st.language, err.message)); } };
 
-const time = (t) => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+const time = (d) => new Date(d).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
-const when = (t) => (sameDay(t, Date.now()) ? time(t) : new Date(t).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' }));
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const when = (d) => (sameDay(d, Date.now()) ? time(d) : new Date(d).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit' }));
 
 /* ---- kader: tabbladen, status ---- */
 
 const sameView = (a, b) => a.type === b.type && a.category === b.category;
-const viewName = (v) => ({ all: 'Al het nieuws', breaking: 'Breaking news', sources: 'Bronnen' }[v.type] || v.category);
+const viewName = (v) => (v.type === 'category' ? v.category : t(v.type));
 
 function go(v) {
   view = v;
@@ -56,13 +60,14 @@ function renderTabs() {
   const tab = (v, label, cls = '') => {
     const b = el('button', { textContent: label, className: cls, onclick: () => go(v) });
     if (sameView(v, view)) b.setAttribute('aria-current', 'page');
+    if (v.type === 'category') makeDraggable(b, v.category);
     return b;
   };
   $('tabs').replaceChildren(
-    tab({ type: 'breaking' }, 'Breaking news', 'brk'),
-    tab({ type: 'all' }, 'Al het nieuws'),
+    tab({ type: 'breaking' }, t('breaking'), 'brk'),
+    tab({ type: 'all' }, t('all')),
     ...st.categories.map((c) => tab({ type: 'category', category: c }, c)),
-    tab({ type: 'sources' }, `Bronnen (${st.sources.length})`, 'last'),
+    tab({ type: 'sources' }, `${t('sources')} (${st.sources.length})`, 'last'),
   );
 }
 
@@ -70,10 +75,11 @@ function renderStatus() {
   const failed = st.sources.filter((s) => s.last_error).length;
   const p = $('status');
   p.className = 'pill' + (busy ? ' busy' : failed ? ' bad' : '');
-  p.textContent = busy ? 'Nieuws ophalen…'
-    : failed ? `${count(failed, 'bron', 'bronnen')} niet bereikt`
-      : st.lastFetched ? `Bijgewerkt ${when(st.lastFetched)}` : '';
+  p.textContent = busy ? t('fetching')
+    : failed ? t('notReached', failed)
+      : st.lastFetched ? t('updatedAt', when(st.lastFetched)) : '';
   $('refresh').disabled = busy || !st.sources.length;
+  $('update').textContent = newVersion ? t('updateTo', newVersion) : t('updates');
 }
 
 async function loadState() {
@@ -89,6 +95,7 @@ async function render() {
   $('heading').textContent = viewName(view);
   $('search').hidden = isSources || Boolean(article);
   $('choose').hidden = view.type !== 'breaking' || Boolean(article);
+  $('manage').hidden = !st.categories.length || Boolean(article);
   $('listView').hidden = isSources || Boolean(article);
   $('sourcesView').hidden = !isSources || Boolean(article);
   $('articleView').hidden = !article;
@@ -100,19 +107,19 @@ async function render() {
 /* ---- overzicht ---- */
 
 function emptyState() {
-  if ($('search').value.trim()) return ['Geen artikelen gevonden.'];
-  if (!st.sources.length) return ['Er zijn nog geen bronnen. Voeg de url van een nieuwssite toe om te beginnen.', 'Bron toevoegen', () => openSource()];
+  if ($('search').value.trim()) return [t('noResults')];
+  if (!st.sources.length) return [t('emptyStart'), t('addSource'), () => openSource()];
   if (view.type === 'breaking') {
     return st.settings.breakingCategories.length
-      ? [`Geen breaking news in ${st.settings.breakingHours === 1 ? 'het laatste uur' : `de laatste ${st.settings.breakingHours} uur`}.`]
-      : ['Kies eerst uit welke categorieën je breaking news wilt zien.', 'Kies categorieën', openBreaking];
+      ? [t('emptyBreaking', t('hours', st.settings.breakingHours))]
+      : [t('emptyChoose'), t('chooseCats'), openBreaking];
   }
-  return ['Er zijn nog geen artikelen.'];
+  return [t('emptyAll')];
 }
 
 async function renderList() {
   const call = ++listCall;
-  $('banner').textContent = view.type === 'all' ? 'Nieuws' : view.type === 'breaking' ? 'Breaking' : view.category;
+  $('banner').textContent = view.type === 'all' ? t('bannerAll') : view.type === 'breaking' ? t('bannerBreaking') : view.category;
   $('empty').hidden = true;
   const size = Math.max(1, Math.floor($('rows').clientHeight / ROW));
   const get = () => ask(api.list({ view, q: $('search').value, offset: page * size, limit: size }));
@@ -134,7 +141,7 @@ async function renderList() {
     if (label) $('empty').append(el('button', { className: 'primary', textContent: label, onclick: action }));
     $('empty').hidden = false;
   }
-  $('pageInfo').textContent = total ? `blz ${page + 1}/${pages} - ${count(total, 'artikel', 'artikelen')}` : 'nieuwsoverzicht';
+  $('pageInfo').textContent = total ? `${t('page', `${page + 1}/${pages}`)} - ${t('nArticles', total)}` : t('overview');
   $('prev').disabled = page === 0;
   $('next').disabled = page >= pages - 1;
 }
@@ -152,26 +159,28 @@ async function openArticle(id) {
   article = await ask(api.open(id));
   artPage = 0;
   $('artSource').textContent = article.source;
-  $('artDate').textContent = new Date(article.published).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   $('artTitle').textContent = article.title;
   $('artWeb').disabled = !article.hasUrl;
-  $('artNote').textContent = article.needsFull ? 'Volledig artikel ophalen…' : '';
+  artNote = article.needsFull ? 'loadingFull' : '';
   showBlocks(article.blocks);
   await render();
   $('artBody').focus();
   if (!article.needsFull) return;
   const r = await api.full(id);
   if (!article || article.id !== id) return;
-  $('artNote').textContent = r.blocks ? '' : 'Meer tekst is hier niet beschikbaar. Lees verder op de site.';
-  if (r.blocks) { showBlocks(r.blocks); layoutArticle(); }
+  artNote = r.blocks ? '' : 'noMore';
+  if (r.blocks) showBlocks(r.blocks);
+  layoutArticle();
 }
 
 function showBlocks(blocks) {
-  const list = blocks.length ? blocks : [{ type: 'p', text: 'De bron geeft alleen de titel van dit artikel.' }];
+  const list = blocks.length ? blocks : [{ type: 'p', text: t('titleOnly') }];
   $('artBody').replaceChildren(...list.map((b) => el(b.type === 'h' ? 'h3' : 'p', { className: b.type === 'li' ? 'li' : '', textContent: b.text })));
 }
 
 function layoutArticle() {
+  $('artDate').textContent = new Date(article.published).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  $('artNote').textContent = artNote ? t(artNote) : '';
   const body = $('artBody');
   const clip = $('artClip');
   const width = clip.clientWidth;
@@ -181,7 +190,7 @@ function layoutArticle() {
   artPage = Math.min(artPage, artPages - 1);
   clip.scrollLeft = 0;
   body.style.transform = `translateX(${-artPage * step}px)`;
-  $('artPage').textContent = `blz ${artPage + 1}/${artPages}`;
+  $('artPage').textContent = t('page', `${artPage + 1}/${artPages}`);
   $('artPrev').disabled = artPage === 0;
   $('artNext').disabled = artPage >= artPages - 1;
 }
@@ -199,8 +208,8 @@ const closeArticle = guard(async () => {
 function renderSources() {
   $('noSources').hidden = st.sources.length > 0;
   $('sourceRows').replaceChildren(...st.sources.map((s) => {
-    const status = el('td', { className: s.last_error ? 'err' : '' }, el('span', { className: `dot${s.last_error ? ' bad' : ''}` }), s.last_error ? 'Fout' : 'Goed');
-    if (s.last_error) status.append(el('small', { textContent: s.last_error }));
+    const status = el('td', { className: s.last_error ? 'err' : '' }, el('span', { className: `dot${s.last_error ? ' bad' : ''}` }), t(s.last_error ? 'error' : 'ok'));
+    if (s.last_error) status.append(el('small', { textContent: translateError(st.language, s.last_error) }));
     return el('tr', {},
       el('td', {}, el('strong', { textContent: s.title }), el('small', { textContent: s.feed_url, title: s.feed_url })),
       status,
@@ -208,15 +217,15 @@ function renderSources() {
       el('td', { textContent: s.articles }),
       el('td', { textContent: s.last_fetched ? when(s.last_fetched) : '-' }),
       el('td', {},
-        el('button', { textContent: 'Categorie wijzigen', onclick: () => openSource(s) }),
-        el('button', { textContent: 'Verwijder', onclick: () => confirmRemove(s) })));
+        el('button', { textContent: t('changeCat'), onclick: () => openSource(s) }),
+        el('button', { textContent: t('remove'), onclick: () => confirmRemove(s) })));
   }));
 }
 
 let editing = null;
 function openSource(source = null) {
   editing = source;
-  $('srcHead').textContent = source ? `Categorie van ${source.title}` : 'Bron toevoegen';
+  $('srcHead').textContent = source ? t('catOf', source.title) : t('addSource');
   $('srcUrlRow').hidden = Boolean(source);
   $('srcUrl').value = '';
   $('srcCat').value = source ? source.category : view.type === 'category' ? view.category : '';
@@ -230,23 +239,23 @@ async function saveSource(e) {
   const category = $('srcCat').value.trim();
   const url = $('srcUrl').value.trim();
   const fail = (text) => { $('srcError').textContent = text; };
-  if (!editing && !url) return fail('Vul een url in.');
-  if (!category) return fail('Vul een categorie in.');
+  if (!editing && !url) return fail(t('needUrl'));
+  if (!category) return fail(t('e-category'));
   fail('');
   $('srcSave').disabled = true;
-  $('srcSave').textContent = editing ? 'Opslaan…' : 'Site controleren…';
+  $('srcSave').textContent = t(editing ? 'saving' : 'checking');
   try {
     const r = await ask(editing ? api.setCategory({ id: editing.id, category }) : api.addSource({ url, category }));
     $('sourceDialog').close();
     await loadState();
     if (!editing) {
       const cat = st.categories.find((c) => c.toLowerCase() === category.toLowerCase());
-      toast(`Bron toegevoegd met ${count(r.added, 'artikel', 'artikelen')}.`);
+      toast(t('added', r.added));
       go({ type: 'category', category: cat });
     } else render();
-  } catch (err) { fail(err.message); } finally {
+  } catch (err) { fail(translateError(st.language, err.message)); } finally {
     $('srcSave').disabled = false;
-    $('srcSave').textContent = 'Opslaan';
+    $('srcSave').textContent = t('save');
   }
 }
 
@@ -257,21 +266,98 @@ function message(head, text, ok = '', action = null) {
   $('msgHead').textContent = head;
   $('msgText').textContent = text;
   $('msgError').textContent = '';
+  $('msgChoice').replaceChildren();
   $('msgOk').hidden = !ok;
   $('msgOk').disabled = false;
   $('msgOk').textContent = ok;
-  $('msgCancel').textContent = ok ? 'Annuleer' : 'Sluit';
+  $('msgCancel').textContent = t(ok ? 'cancel' : 'close');
   msgAction = action;
   if (!$('messageDialog').open) $('messageDialog').showModal();
 }
 
 function confirmRemove(s) {
-  message('Bron verwijderen?', `${s.title} en de ${count(s.articles, 'artikel', 'artikelen')} van deze bron worden verwijderd.`, 'Verwijder', async () => {
+  message(t('removeSource'), t('removeSourceText', s.title), t('remove'), async () => {
     await ask(api.removeSource(s.id));
     $('messageDialog').close();
     await loadState();
     render();
   });
+}
+
+/* ---- categorieën ---- */
+
+const saveOrder = guard(async (names) => {
+  await ask(api.orderCategories(names));
+  await loadState();
+  renderCats();
+  await render();
+});
+
+/** Zet een categorie voor of achter een andere. */
+function moveCategory(name, target, after) {
+  if (name === target) return;
+  const names = st.categories.filter((c) => c !== name);
+  names.splice(names.indexOf(target) + (after ? 1 : 0), 0, name);
+  saveOrder(names);
+}
+
+let dragged = null;
+function makeDraggable(b, name) {
+  const after = (e) => { const r = b.getBoundingClientRect(); return e.clientX > r.left + r.width / 2; };
+  const clear = () => b.classList.remove('before', 'after');
+  b.draggable = true;
+  b.ondragstart = (e) => { dragged = name; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', name); b.classList.add('dragging'); };
+  b.ondragend = () => { dragged = null; b.classList.remove('dragging'); };
+  b.ondragover = (e) => {
+    if (!dragged || dragged === name) return;
+    e.preventDefault();
+    clear();
+    b.classList.add(after(e) ? 'after' : 'before');
+  };
+  b.ondragleave = clear;
+  b.ondrop = (e) => { e.preventDefault(); clear(); if (dragged) moveCategory(dragged, name, after(e)); };
+}
+
+function renderCats() {
+  $('catsHint').textContent = t(st.categories.length ? 'catsHint' : 'addFirst');
+  $('catsSort').disabled = !st.settings.categoryOrder?.length;
+  $('catRows').replaceChildren(...st.categories.map((c, i) => {
+    const move = (d) => {
+      const names = [...st.categories];
+      [names[i], names[i + d]] = [names[i + d], names[i]];
+      saveOrder(names).then(() => {
+        // Houd de focus op dezelfde knop, zodat je kunt doorklikken.
+        const [up, down] = $('catRows').children[i + d].querySelectorAll('button');
+        const b = d < 0 ? up : down;
+        (b.disabled ? (d < 0 ? down : up) : b).focus();
+      });
+    };
+    const arrow = (d, text, key, disabled) => {
+      const b = el('button', { textContent: text, title: t(key, c), disabled, onclick: () => move(d) });
+      b.setAttribute('aria-label', t(key, c));
+      return b;
+    };
+    const n = st.sources.filter((s) => s.category === c).length;
+    return el('div', { className: 'cat' },
+      el('b', { textContent: c, title: c }), el('small', { textContent: t('nSources', n) }),
+      arrow(-1, '▲', 'up', i === 0), arrow(1, '▼', 'down', i === st.categories.length - 1),
+      el('button', { textContent: t('remove'), onclick: () => confirmRemoveCategory(c) }));
+  }));
+}
+
+function confirmRemoveCategory(name) {
+  message(t('removeCat', name), t('removeCatWhat'), t('remove'), async () => {
+    await ask(api.removeCategory({ name, moveTo: $('msgChoice').querySelector('input:checked').value || null }));
+    $('messageDialog').close();
+    await loadState();
+    renderCats();
+    await render();
+    toast(t('catRemoved'));
+  });
+  const others = st.categories.filter((c) => c !== name);
+  const option = (value, label, checked) => el('label', {}, el('input', { type: 'radio', name: 'moveTo', value, checked }), ` ${label}`);
+  // Verplaatsen staat voor als het kan: daarbij gaat niets verloren.
+  $('msgChoice').replaceChildren(...others.map((c, i) => option(c, t('removeCatMove', c), i === 0)), option('', t('removeCatAll'), !others.length));
 }
 
 /* ---- breaking news ---- */
@@ -280,7 +366,7 @@ function openBreaking() {
   const on = new Set(st.settings.breakingCategories);
   $('brkCats').replaceChildren(...(st.categories.length
     ? st.categories.map((c) => el('label', {}, el('input', { type: 'checkbox', value: c, checked: on.has(c) }), ` ${c}`))
-    : [el('p', { textContent: 'Voeg eerst een bron met een categorie toe.' })]));
+    : [el('p', { textContent: t('addFirst') })]));
   $('brkHours').value = String(st.settings.breakingHours);
   $('brkSave').disabled = !st.categories.length;
   $('breakingDialog').showModal();
@@ -293,14 +379,14 @@ const checkUpdate = guard(async () => {
   try {
     const u = await ask(api.updateCheck());
     if (u.available) {
-      message(`Versie ${u.version} is beschikbaar`, `Je hebt versie ${u.current}.\n\nDe app downloadt de nieuwe versie, opent de DMG en sluit zichzelf. Sleep de app daarna naar Programma's en kies ‘Vervang’. Je bronnen en artikelen blijven bewaard.`, 'Download', async () => {
+      message(t('available', u.version), `${t('have', u.current)}\n\n${t('updateHow')}`, t('download'), async () => {
         $('msgOk').disabled = true;
-        $('msgOk').textContent = 'Downloaden…';
+        $('msgOk').textContent = t('downloading');
         await ask(api.updateInstall());
-        $('msgOk').textContent = 'DMG geopend';
+        $('msgOk').textContent = t('dmgOpened');
       });
-    } else if (u.pending) message(`Versie ${u.version} komt eraan`, 'De download voor deze Mac staat nog niet klaar. Probeer het later opnieuw.');
-    else message('Je hebt de nieuwste versie', `Versie ${u.current}`);
+    } else if (u.pending) message(t('coming', u.version), t('comingText'));
+    else message(t('latest'), t('version', u.current));
   } finally { $('update').disabled = false; }
 });
 
@@ -312,7 +398,7 @@ const refresh = guard(async () => {
   renderStatus();
   try {
     const r = await ask(api.refresh());
-    toast(r.added ? count(r.added, 'nieuw artikel', 'nieuwe artikelen') : r.failed === r.sources ? 'Het nieuws kon niet worden opgehaald.' : 'Geen nieuwe artikelen.');
+    toast(r.added ? t('newArticles', r.added) : t(r.failed === r.sources ? 'allFailed' : 'noNew'));
   } finally { busy = false; renderStatus(); }
 });
 
@@ -321,8 +407,55 @@ api.onRefreshed(guard(async () => {
   await loadState();
   if (article) { renderTabs(); renderStatus(); } else await render();
 }));
-api.onUpdateFound((u) => { $('update').classList.add('found'); $('update').textContent = `Update ${u.version}`; });
-api.onUpdateProgress((pct) => { $('msgOk').textContent = `Downloaden… ${pct}%`; });
+api.onUpdateFound((u) => { newVersion = u.version; $('update').classList.add('found'); renderStatus(); });
+api.onUpdateProgress((pct) => { $('msgOk').textContent = `${t('downloading')} ${pct}%`; });
+
+/* ---- taal ---- */
+
+function applyLanguage() {
+  document.documentElement.lang = st.language;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-t-placeholder]')) e.placeholder = t(e.dataset.tPlaceholder);
+  for (const e of document.querySelectorAll('[data-t-label]')) e.setAttribute('aria-label', t(e.dataset.tLabel));
+  for (const o of $('brkHours').options) o.textContent = t('hours', Number(o.value));
+  const b = $('langButton');
+  b.querySelector('img').src = `flags/${st.language}.svg`;
+  b.querySelector('span').textContent = st.language.toUpperCase();
+  b.title = t('language');
+  b.setAttribute('aria-label', `${t('language')}: ${LANGUAGES[st.language].name}`);
+  $('langMenu').replaceChildren(...Object.entries(LANGUAGES).map(([code, { name }]) => {
+    const item = el('button', { lang: code, onclick: guard(async () => {
+      toggleLanguageMenu(false);
+      await ask(api.setLanguage(code));
+      await loadState();
+      applyLanguage();
+      await render();
+      b.focus();
+    }) }, el('img', { src: `flags/${code}.svg`, alt: '' }), name);
+    item.setAttribute('role', 'menuitemradio');
+    item.setAttribute('aria-checked', String(code === st.language));
+    return item;
+  }));
+}
+
+function toggleLanguageMenu(open) {
+  $('langMenu').hidden = !open;
+  $('langButton').setAttribute('aria-expanded', String(open));
+  if (open) $('langMenu').querySelector('[aria-checked=true]').focus();
+}
+
+$('langButton').onclick = () => toggleLanguageMenu($('langMenu').hidden);
+document.addEventListener('pointerdown', (e) => { if (!$('lang').contains(e.target)) toggleLanguageMenu(false); });
+$('langMenu').onkeydown = (e) => {
+  const items = [...$('langMenu').children];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'Escape') { toggleLanguageMenu(false); $('langButton').focus(); }
+  else if (e.key === 'ArrowDown') items[(i + 1) % items.length].focus();
+  else if (e.key === 'ArrowUp') items[(i + items.length - 1) % items.length].focus();
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+};
 
 /* ---- bediening ---- */
 
@@ -330,6 +463,8 @@ $('refresh').onclick = refresh;
 $('update').onclick = checkUpdate;
 $('add').onclick = () => openSource();
 $('choose').onclick = openBreaking;
+$('manage').onclick = () => { renderCats(); $('catsDialog').showModal(); };
+$('catsSort').onclick = () => saveOrder([]);
 $('goBreaking').onclick = () => go({ type: 'breaking' });
 $('goSources').onclick = () => go({ type: 'sources' });
 $('prev').onclick = $('artPrev').onclick = () => turn(-1);
@@ -347,7 +482,7 @@ $('brkSave').onclick = guard(async (e) => {
 });
 $('msgOk').onclick = async (e) => {
   e.preventDefault();
-  try { if (msgAction) await msgAction(); } catch (err) { $('msgError').textContent = err.message; $('msgOk').disabled = false; $('msgOk').textContent = 'Opnieuw'; }
+  try { if (msgAction) await msgAction(); } catch (err) { $('msgError').textContent = translateError(st.language, err.message); $('msgOk').disabled = false; $('msgOk').textContent = t('retry'); }
 };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 
@@ -371,8 +506,8 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('nl-NL'); };
+const tick = () => { $('clock').textContent = new Date().toLocaleTimeString(locale(), { hour12: false }); };
 setInterval(tick, 1000);
 tick();
 document.body.classList.toggle('mac', api.mac);
-document.fonts.ready.then(guard(async () => { await loadState(); await render(); }));
+document.fonts.ready.then(guard(async () => { await loadState(); applyLanguage(); await render(); }));

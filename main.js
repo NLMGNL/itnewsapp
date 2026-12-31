@@ -6,13 +6,15 @@ const { Db } = require('./lib/db');
 const feeds = require('./lib/feeds');
 const reader = require('./lib/reader');
 const updater = require('./lib/updater');
+const { LANGUAGES, translate } = require('./renderer/i18n');
 
 const PAGE = path.join(__dirname, 'renderer', 'index.html');
 const SHORT = 1500; // staat er minder tekst in de feed, dan halen we het hele artikel op
 const PARALLEL = 6;
 
-app.setName('IT News App');
-if (process.env.ITNEWS_DATA) app.setPath('userData', process.env.ITNEWS_DATA);
+app.setName('News & Update App');
+// De map houdt de oude naam van de app, zodat bronnen en artikelen van eerdere versies bewaard blijven.
+app.setPath('userData', process.env.ITNEWS_DATA || path.join(app.getPath('appData'), 'IT News App'));
 
 let win = null;
 let db = null;
@@ -61,6 +63,15 @@ function handle(channel, fn) {
   });
 }
 
+/** De gekozen taal. Zonder keuze: Nederlands voor wie de app al gebruikte, anders de taal van de Mac. */
+function language() {
+  const chosen = db.settings().language;
+  if (chosen in LANGUAGES) return chosen;
+  if (db.sources().length) return 'nl';
+  const system = app.getPreferredSystemLanguages().map((l) => l.slice(0, 2).toLowerCase());
+  return system.find((l) => l in LANGUAGES) || 'en';
+}
+
 const state = () => {
   const sources = db.sources();
   return {
@@ -68,6 +79,7 @@ const state = () => {
     sources,
     categories: db.categories(),
     settings: db.settings(),
+    language: language(),
     lastFetched: Math.max(0, ...sources.map((s) => s.last_fetched || 0)),
   };
 };
@@ -77,7 +89,7 @@ handle('list', (o) => db.list(o));
 
 handle('article:open', (id) => {
   const a = db.article(id);
-  if (!a) throw new Error('Dit artikel bestaat niet meer.');
+  if (!a) throw new Error('e-gone');
   db.markRead(id);
   const needsFull = !a.full_blocks && Boolean(a.url) && reader.length(a.blocks) < SHORT;
   return { id: a.id, title: a.title, source: a.source, category: a.category, published: a.published, hasUrl: Boolean(a.url), blocks: a.full_blocks || a.blocks, needsFull };
@@ -106,6 +118,13 @@ handle('source:add', async ({ url, category }) => {
 
 handle('source:category', ({ id, category }) => db.setCategory(id, category));
 handle('source:remove', (id) => db.removeSource(id));
+handle('category:order', (names) => db.orderCategories(names));
+handle('category:remove', ({ name, moveTo }) => db.removeCategory(name, moveTo));
+handle('language', (code) => {
+  if (!(code in LANGUAGES)) return;
+  db.set('language', code);
+  buildMenu();
+});
 handle('breaking:save', (o) => db.saveBreaking(o));
 handle('refresh', refresh);
 
@@ -115,10 +134,10 @@ handle('update:check', async () => {
 });
 
 handle('update:install', async () => {
-  if (!update || !update.available) throw new Error('Er is geen nieuwe versie.');
+  if (!update || !update.available) throw new Error('e-noupdate');
   const file = await updater.download(update, app.getPath('downloads'), fetchImpl, (pct) => send('update:progress', pct));
   const failed = await shell.openPath(file);
-  if (failed) throw new Error(`De DMG staat in Downloads, maar openen lukt niet: ${failed}`);
+  if (failed) throw new Error(`e-open:${failed}`);
   // De app moet dicht zijn om vervangen te kunnen worden.
   setTimeout(() => app.quit(), 1500);
 });
@@ -127,8 +146,8 @@ handle('update:install', async () => {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1100, height: 820, minWidth: 760, minHeight: 520,
-    title: 'IT News App',
+    width: 1100, height: 820, minWidth: 880, minHeight: 520,
+    title: app.name,
     backgroundColor: '#000000',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 14, y: 15 },
@@ -141,18 +160,21 @@ function createWindow() {
 }
 
 function buildMenu() {
+  const lang = language();
+  // In een menu moet & dubbel: een enkele & markeert een sneltoets.
+  const t = (key) => translate(lang, key, app.name).replace(/&/g, '&&');
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: app.name, submenu: [
-      { role: 'about', label: `Over ${app.name}` }, { type: 'separator' },
-      { role: 'hide', label: 'Verberg' }, { role: 'hideOthers', label: 'Verberg andere' }, { role: 'unhide', label: 'Toon alles' }, { type: 'separator' },
-      { role: 'quit', label: 'Stop' },
+    { label: app.name.replace(/&/g, '&&'), submenu: [
+      { role: 'about', label: t('mAbout') }, { type: 'separator' },
+      { role: 'hide', label: t('mHide') }, { role: 'hideOthers', label: t('mHideOthers') }, { role: 'unhide', label: t('mShowAll') }, { type: 'separator' },
+      { role: 'quit', label: t('mQuit') },
     ] },
-    { label: 'Wijzig', submenu: [
-      { role: 'undo', label: 'Herstel' }, { role: 'redo', label: 'Opnieuw' }, { type: 'separator' },
-      { role: 'cut', label: 'Knip' }, { role: 'copy', label: 'Kopieer' }, { role: 'paste', label: 'Plak' }, { role: 'selectAll', label: 'Selecteer alles' },
+    { label: t('mEdit'), submenu: [
+      { role: 'undo', label: t('mUndo') }, { role: 'redo', label: t('mRedo') }, { type: 'separator' },
+      { role: 'cut', label: t('mCut') }, { role: 'copy', label: t('mCopy') }, { role: 'paste', label: t('mPaste') }, { role: 'selectAll', label: t('mSelectAll') },
     ] },
-    { label: 'Nieuws', submenu: [{ label: 'Ververs', accelerator: 'CmdOrCtrl+R', click: () => refresh() }] },
-    { label: 'Venster', submenu: [{ role: 'minimize', label: 'Minimaliseer' }, { role: 'togglefullscreen', label: 'Schermvullend' }, { role: 'close', label: 'Sluit' }] },
+    { label: t('mNews'), submenu: [{ label: t('refresh'), accelerator: 'CmdOrCtrl+R', click: () => refresh() }] },
+    { label: t('mWindow'), submenu: [{ role: 'minimize', label: t('mMinimize') }, { role: 'togglefullscreen', label: t('mFullscreen') }, { role: 'close', label: t('mClose') }] },
   ]));
 }
 

@@ -117,3 +117,28 @@ dialog label input[type=text] { display: block; width: 100%; margin-top: 5px; }
 .error:empty { display: none; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 #toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #f2f2f4; color: #18181b; border-radius: 8px; padding: 9px 16px; font-weight: 500; }
+
+/* made in the EU, taal en categorieën */
+.eu { display: flex; align-items: center; gap: 6px; margin-left: 4px; background: #039; color: #fc0; border-radius: 99px; padding: 2px 10px 2px 2px; font: 600 9px/10px var(--tt); white-space: nowrap; }
+.eu img { width: 26px; height: 26px; display: block; }
+@media (max-width: 960px) { .eu { padding: 2px; } .eu span { display: none; } }
+#lang { position: relative; -webkit-app-region: no-drag; }
+#lang img { width: 21px; height: 14px; border-radius: 2px; object-fit: cover; flex: none; }
+#langButton { display: flex; align-items: center; gap: 6px; }
+#langMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; background: #29292d; border: 1px solid var(--edge); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px #000a; }
+#langMenu button { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 150px; border: 0; padding: 7px 10px; }
+#langMenu button:hover, #langMenu button:focus-visible { background: #ffffff1a; outline: 0; }
+#langMenu button[aria-checked=true] { color: var(--accent); font-weight: 600; }
+#tabs button.dragging { opacity: .4; }
+#tabs button.before { box-shadow: inset 3px 0 var(--accent); }
+#tabs button.after { box-shadow: inset -3px 0 var(--accent); }
+#catsDialog .actions { margin-top: 16px; }
+#catRows { max-height: 320px; overflow: auto; }
+.cat { display: flex; align-items: center; gap: 6px; padding: 7px 2px; border-bottom: 1px solid var(--edge); }
+.cat b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat small { color: var(--soft); white-space: nowrap; flex: 1; margin-left: 4px; }
+.cat button { padding: 3px 9px; }
+#msgChoice label { margin-bottom: 8px; }
+#msgChoice:not(:empty) { margin-bottom: 16px; max-height: 260px; overflow: auto; }
+#top strong { white-space: nowrap; }
+@media (max-width: 960px) { #search { width: 160px; } }

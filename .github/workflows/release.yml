@@ -57,7 +57,7 @@ jobs:
       - run: |
           V=$(node -p "require('./package.json').version")
           if gh release view "v$V" >/dev/null 2>&1; then echo "Release v$V bestaat al."; exit 0; fi
-          gh release create "v$V" dist/*.dmg --target "$GITHUB_SHA" --title "IT News App $V" --generate-notes
+          gh release create "v$V" dist/*.dmg --target "$GITHUB_SHA" --title "News & Update App $V" --generate-notes
 
   mac:
     name: Proefdraaien op een Mac (${{ matrix.arch }})
@@ -78,9 +78,9 @@ jobs:
           hdiutil verify *.dmg
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg *.dmg
           ls -la /tmp/dmg
-          ditto "/tmp/dmg/IT News App.app" "/Applications/IT News App.app"
-          codesign --verify --deep --strict --verbose=2 "/Applications/IT News App.app"
-          "/Applications/IT News App.app/Contents/MacOS/IT News App" > app.log 2>&1 &
+          ditto "/tmp/dmg/News & Update App.app" "/Applications/News & Update App.app"
+          codesign --verify --deep --strict --verbose=2 "/Applications/News & Update App.app"
+          "/Applications/News & Update App.app/Contents/MacOS/News & Update App" > app.log 2>&1 &
           PID=$!
           sleep 15
           cat app.log

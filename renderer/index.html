@@ -2,27 +2,33 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'">
-<title>IT News App</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
+<title>News &amp; Update App</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header id="top">
   <span class="logo" aria-hidden="true"><i>N</i><i>W</i><i>S</i></span>
-  <strong>IT News App</strong>
+  <strong>News &amp; Update App</strong>
+  <span class="eu" title="Made in the EU"><img src="eu.svg" alt=""><span>MADE IN<br>THE EU</span></span>
   <span class="grow"></span>
   <span id="status" class="pill" role="status"></span>
-  <button id="refresh" class="round">Ververs</button>
-  <button id="update" class="round">Updates</button>
+  <button id="refresh" class="round" data-t="refresh"></button>
+  <button id="update" class="round"></button>
+  <div id="lang">
+    <button id="langButton" class="round" aria-haspopup="menu" aria-expanded="false"><img alt=""><span></span></button>
+    <div id="langMenu" role="menu" hidden></div>
+  </div>
   <time id="clock"></time>
 </header>
-<nav id="tabs" aria-label="Categorieën"></nav>
+<nav id="tabs" data-t-label="tabs"></nav>
 <div id="bar">
   <h1 id="heading"></h1>
   <span class="grow"></span>
-  <input id="search" type="search" placeholder="Zoek op titel of bron" aria-label="Zoek op titel of bron">
-  <button id="choose">Kies categorieën</button>
-  <button id="add" class="primary">Bron toevoegen</button>
+  <input id="search" type="search" data-t-placeholder="search" data-t-label="search">
+  <button id="choose" data-t="chooseCats"></button>
+  <button id="manage" data-t="manageCats"></button>
+  <button id="add" class="primary" data-t="addSource"></button>
 </div>
 
 <main>
@@ -32,10 +38,10 @@
     <div id="empty" hidden></div>
     <div class="blue"><span id="pageInfo"></span></div>
     <div class="fast">
-      <button id="prev" class="red">◀ vorige blz</button>
-      <button id="next" class="green">volgende blz ▶</button>
-      <button id="goBreaking" class="yellow">breaking</button>
-      <button id="goSources" class="cyan">bronnen</button>
+      <button id="prev" class="red" data-t="prevPage"></button>
+      <button id="next" class="green" data-t="nextPage"></button>
+      <button id="goBreaking" class="yellow" data-t="breakingLow"></button>
+      <button id="goSources" class="cyan" data-t="sourcesLow"></button>
     </div>
   </section>
 
@@ -46,19 +52,19 @@
     <div class="line"></div>
     <div class="meta low"><span id="artNote"></span><span class="grow"></span><span id="artPage"></span></div>
     <div class="fast">
-      <button id="artBack" class="red">◀ overzicht</button>
-      <button id="artPrev" class="green">vorige blz</button>
-      <button id="artNext" class="yellow">volgende blz ▶</button>
-      <button id="artWeb" class="cyan">open op site</button>
+      <button id="artBack" class="red" data-t="back"></button>
+      <button id="artPrev" class="green" data-t="prevShort"></button>
+      <button id="artNext" class="yellow" data-t="nextPage"></button>
+      <button id="artWeb" class="cyan" data-t="openSite"></button>
     </div>
   </section>
 
   <section id="sourcesView" hidden>
     <table>
-      <thead><tr><th>Bron</th><th>Status</th><th>Categorie</th><th>Artikelen</th><th>Bijgewerkt</th><th></th></tr></thead>
+      <thead><tr><th data-t="source"></th><th data-t="status"></th><th data-t="category"></th><th data-t="articles"></th><th data-t="updated"></th><th></th></tr></thead>
       <tbody id="sourceRows"></tbody>
     </table>
-    <p id="noSources">Er zijn nog geen bronnen. Klik op ‘Bron toevoegen’ om te beginnen.</p>
+    <p id="noSources" data-t="noSourcesHint"></p>
   </section>
 </main>
 
@@ -68,37 +74,46 @@
 <dialog id="sourceDialog">
   <form method="dialog">
     <h3 id="srcHead"></h3>
-    <label id="srcUrlRow">Url van de site of de nieuwsfeed
+    <label id="srcUrlRow"><span data-t="urlLabel"></span>
       <input id="srcUrl" type="text" placeholder="https://…" autocomplete="off" spellcheck="false">
     </label>
-    <label>Categorie
-      <input id="srcCat" type="text" list="cats" maxlength="40" placeholder="Bijvoorbeeld: Binnenland" autocomplete="off">
+    <label><span data-t="category"></span>
+      <input id="srcCat" type="text" list="cats" maxlength="40" data-t-placeholder="catPlaceholder" autocomplete="off">
     </label>
     <p class="error" id="srcError" role="alert"></p>
-    <div class="actions"><button type="button" data-close>Annuleer</button><button id="srcSave" class="primary">Opslaan</button></div>
+    <div class="actions"><button type="button" data-close data-t="cancel"></button><button id="srcSave" class="primary" data-t="save"></button></div>
   </form>
 </dialog>
 
 <dialog id="breakingDialog">
   <form method="dialog">
-    <h3>Breaking news</h3>
-    <p>Uit welke categorieën wil je breaking news zien?</p>
+    <h3 data-t="breaking"></h3>
+    <p data-t="breakingAsk"></p>
     <div id="brkCats"></div>
-    <label>Toon artikelen van de laatste
-      <select id="brkHours"><option value="1">1 uur</option><option value="3">3 uur</option><option value="6">6 uur</option><option value="12">12 uur</option><option value="24">24 uur</option></select>
+    <label><span data-t="breakingHours"></span>
+      <select id="brkHours"><option value="1"></option><option value="3"></option><option value="6"></option><option value="12"></option><option value="24"></option></select>
     </label>
-    <div class="actions"><button type="button" data-close>Annuleer</button><button id="brkSave" class="primary">Opslaan</button></div>
+    <div class="actions"><button type="button" data-close data-t="cancel"></button><button id="brkSave" class="primary" data-t="save"></button></div>
   </form>
+</dialog>
+
+<dialog id="catsDialog">
+  <h3 data-t="catsTitle"></h3>
+  <p id="catsHint"></p>
+  <div id="catRows"></div>
+  <div class="actions"><button id="catsSort" data-t="sortAz"></button><span class="grow"></span><button class="primary" data-close data-t="close"></button></div>
 </dialog>
 
 <dialog id="messageDialog">
   <form method="dialog">
     <h3 id="msgHead"></h3>
     <p id="msgText"></p>
+    <div id="msgChoice"></div>
     <p class="error" id="msgError" role="alert"></p>
-    <div class="actions"><button type="button" data-close id="msgCancel">Sluit</button><button id="msgOk" class="primary"></button></div>
+    <div class="actions"><button type="button" data-close id="msgCancel"></button><button id="msgOk" class="primary"></button></div>
   </form>
 </dialog>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
