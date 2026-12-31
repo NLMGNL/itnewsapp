@@ -66,7 +66,7 @@ function createDmg(isoFile, dmgFile) {
 <key>Attributes</key><string>0x0050</string>
 <key>CFName</key><string>whole disk (unknown partition : 0)</string>
 <key>Data</key><data>${table.toString('base64')}</data>
-<key>ID</key><string>0</string>
+<key>ID</key><string>-1</string>
 <key>Name</key><string>whole disk (unknown partition : 0)</string>
 </dict></array></dict></dict></plist>
 `);
