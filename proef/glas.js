@@ -16,7 +16,9 @@ import Foundation
 let a = CommandLine.arguments; let p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)
 for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(150000) }`);
   console.log('swift', sh(`swiftc ${data}/klik.swift -o ${data}/klik`));
-  const app = cp.spawn(require('electron'), ['.', '--remote-debugging-port=9333'], { env: { ...process.env, ITNEWS_DATA: data }, stdio: 'inherit' });
+  fs.writeFileSync('main.js', fs.readFileSync('main.js', 'utf8').replace("'under-window'", 'process.env.MAT'));
+  for (const mat of ['under-window', 'hud', 'fullscreen-ui', 'sidebar']) {
+  const app = cp.spawn(require('electron'), ['.', '--remote-debugging-port=9333'], { env: { ...process.env, ITNEWS_DATA: data, MAT: mat }, stdio: 'inherit' });
   await sleep(9000);
   const tab = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.type === 'page');
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
@@ -30,6 +32,8 @@ for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseE
   console.log('verminder transparantie:', await rt(), sh('defaults read com.apple.universalaccess reduceTransparency'));
   console.log('gpu:', sh('system_profiler SPDisplaysDataType | head -20'));
   const set = (s, v) => js(`setGlass({ style: '${s}', amount: ${v} }, true).then(() => go({ type: 'all' }))`);
-  for (const [s, v] of [['B', 60], ['B', 100], ['D', 60], ['D', 100]]) { await set(s, v); await sleep(1500); shot(s + v); }
-  app.kill(); await sleep(500); process.exit();
+  for (const [s, v] of [['B', 100], ['B', 60]]) { await set(s, v); await sleep(1200); shot(mat + v); }
+  app.kill(); await sleep(1500);
+  }
+  process.exit();
 })().catch((e) => { console.log(e); process.exit(1); });

@@ -148,9 +148,9 @@ dialog label input[type=text] { display: block; width: 100%; margin-top: 5px; }
    Op een plek die helemaal doorzichtig is, klikt macOS door naar het venster erachter: --a mag dus nooit 0 worden. */
 :root { --t: 0; }
 body { --a: calc(1 - .93 * var(--t)); --band: rgb(10 16 255 / calc(.45 + .55 * var(--a))); text-shadow: 0 0 3px rgb(0 0 0 / var(--t)), 0 0 6px rgb(0 0 0 / var(--t)), 0 1px 1px rgb(0 0 0 / var(--t)); }
-body[data-glass=B] { --a: calc(1 - .78 * var(--t)); text-shadow: 0 1px 2px rgb(0 0 0 / var(--t)); }
+body[data-glass=B] { --a: calc(1 - .95 * var(--t)); text-shadow: 0 1px 2px rgb(0 0 0 / var(--t)); }
 body[data-glass=C] { --a: calc(1 - .68 * var(--t)); }
-body[data-glass=D] { --a: calc(1 - .74 * var(--t)); }
+body[data-glass=D] { --a: calc(1 - .9 * var(--t)); }
 body:is([data-glass=C], [data-glass=D]) { text-shadow: 0 0 8px rgb(0 220 255 / calc(.85 * var(--t))), 0 0 3px rgb(0 0 0 / var(--t)), 0 0 3px rgb(0 0 0 / var(--t)); }
 body:is([data-glass=C], [data-glass=D])::after { content: ""; position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: var(--t); border-radius: 10px; box-shadow: inset 0 0 0 1px #3ce6ffd0, inset 0 0 36px #00d2ff73; background: repeating-linear-gradient(#39eaff20 0 1px, transparent 1px 4px), linear-gradient(115deg, transparent 42%, #8ff6ff22 50%, transparent 58%); }
 button, input, select { text-shadow: inherit; }
