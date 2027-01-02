@@ -25,10 +25,14 @@ for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseE
   await js(`window.hits = 0; document.addEventListener('pointerdown', () => { hits++; }, true)`);
   console.log('venster', await js('JSON.stringify([screenX, screenY, innerWidth, innerHeight, screen.width, screen.height])'));
   const click = async (name) => { const [x, y, w, h] = JSON.parse(await js('JSON.stringify([screenX, screenY, innerWidth, innerHeight])')); await js('hits = 0'); sh(`${data}/klik ${x + w - 8} ${y + h * 0.35}`); await sleep(800); console.log('klik op lege plek', name, 'aangekomen:', await js('hits')); };
-  shot('dicht'); await click('dicht');
-  for (const [s, v] of [['A', 60], ['A', 100], ['B', 60], ['C', 60], ['D', 60], ['D', 100], ['D', 0]]) {
-    console.log(s, v, await js(`(async () => { await setGlass({ style: '${s}', amount: ${v} }, true); go({ type: 'all' }); return document.body.dataset.glass + glassOut.textContent; })()`));
-    await sleep(1500); shot(s + v); if (v === 100) await click(s + v);
-  }
+  const rt = () => js("matchMedia('(prefers-reduced-transparency: reduce)').matches");
+  console.log('verminder transparantie:', await rt(), sh('defaults read com.apple.universalaccess reduceTransparency'));
+  console.log('gpu:', sh('system_profiler SPDisplaysDataType | head -20'));
+  const set = (s, v) => js(`setGlass({ style: '${s}', amount: ${v} }, true).then(() => go({ type: 'all' }))`);
+  await set('B', 100); await sleep(1500); shot('voor');
+  console.log('uitzetten:', sh('sudo defaults write com.apple.universalaccess reduceTransparency -bool false; defaults write com.apple.universalaccess reduceTransparency -bool false; defaults read com.apple.universalaccess reduceTransparency; killall Dock TextEdit; sleep 2; open -a TextEdit ' + data + '/notulen.txt'));
+  await sleep(4000); sh(`osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is ${app.pid}) to true'`); await sleep(1500);
+  console.log('daarna:', await rt());
+  for (const [s, v] of [['B', 100], ['B', 60], ['D', 60]]) { await set(s, v); await sleep(1500); shot(s + v); }
   app.kill(); await sleep(500); process.exit();
 })().catch((e) => { console.log(e); process.exit(1); });
