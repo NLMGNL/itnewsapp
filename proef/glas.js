@@ -15,7 +15,7 @@ import Foundation
 let a = CommandLine.arguments; let p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)
 for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(150000) }`);
   console.log('swift', sh(`swiftc ${data}/klik.swift -o ${data}/klik`));
-  const app = cp.spawn('node_modules/electron/dist/Electron.app/Contents/MacOS/Electron', ['.', '--remote-debugging-port=9333'], { env: { ...process.env, ITNEWS_DATA: data }, stdio: 'inherit' });
+  const app = cp.spawn(require('electron'), ['.', '--remote-debugging-port=9333'], { env: { ...process.env, ITNEWS_DATA: data }, stdio: 'inherit' });
   await sleep(9000);
   const tab = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((t) => t.type === 'page');
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });

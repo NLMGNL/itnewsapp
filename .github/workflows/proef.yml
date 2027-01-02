@@ -15,5 +15,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm ci
+      - run: npm ci && node node_modules/electron/install.js
       - run: node proef/glas.js

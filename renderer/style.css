@@ -168,3 +168,6 @@ button, input, select { text-shadow: inherit; }
 #glassAmount { width: 100%; margin: 8px 0; padding: 0; accent-color: var(--accent); }
 #glassStyles label { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
 #glassStyles input { accent-color: var(--accent); margin: 0; }
+/* Zachte kleuren worden lichter naarmate er meer achtergrond doorheen komt. */
+#tabs button:not([aria-current], .brk), #sourcesView :is(small, th), #noSources { color: color-mix(in srgb, #fff calc(100% * var(--t)), var(--soft)); }
+#tabs button.brk { color: color-mix(in srgb, #ffd0d0 calc(100% * var(--t)), #ff7b7b); }
