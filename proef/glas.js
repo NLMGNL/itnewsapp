@@ -9,6 +9,7 @@ const sh = (c) => { try { return cp.execSync(c, { encoding: 'utf8', timeout: 600
   http.createServer((q, r) => r.end(feed)).listen(8097);
   const db = new Db(data + '/nieuws.db'); db.addSource({ url: 'http://localhost:8097/', feedUrl: 'http://localhost:8097/', title: 'Testbron', category: 'Binnenland' }); db.close();
   fs.writeFileSync(data + '/notulen.txt', 'We bespreken de planning voor het nieuwe jaar en de verhuizing van de servers. '.repeat(120));
+  sh('defaults write com.apple.universalaccess reduceTransparency -bool false; killall Dock'); await sleep(2000);
   sh(`open -a TextEdit ${data}/notulen.txt`); await sleep(5000);
   fs.writeFileSync(data + '/klik.swift', `import CoreGraphics
 import Foundation
@@ -29,10 +30,6 @@ for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseE
   console.log('verminder transparantie:', await rt(), sh('defaults read com.apple.universalaccess reduceTransparency'));
   console.log('gpu:', sh('system_profiler SPDisplaysDataType | head -20'));
   const set = (s, v) => js(`setGlass({ style: '${s}', amount: ${v} }, true).then(() => go({ type: 'all' }))`);
-  await set('B', 100); await sleep(1500); shot('voor');
-  console.log('uitzetten:', sh('sudo defaults write com.apple.universalaccess reduceTransparency -bool false; defaults write com.apple.universalaccess reduceTransparency -bool false; defaults read com.apple.universalaccess reduceTransparency; killall Dock TextEdit; sleep 2; open -a TextEdit ' + data + '/notulen.txt'));
-  await sleep(4000); sh(`osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is ${app.pid}) to true'`); await sleep(1500);
-  console.log('daarna:', await rt());
-  for (const [s, v] of [['B', 100], ['B', 60], ['D', 60]]) { await set(s, v); await sleep(1500); shot(s + v); }
+  for (const [s, v] of [['B', 60], ['B', 100], ['D', 60], ['D', 100]]) { await set(s, v); await sleep(1500); shot(s + v); }
   app.kill(); await sleep(500); process.exit();
 })().catch((e) => { console.log(e); process.exit(1); });
