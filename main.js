@@ -151,7 +151,7 @@ function applyGlass() {
   if (!MAC || !win) return;
   const { style, amount } = db.settings().glass;
   const matte = amount > 0 && (style === 'B' || style === 'D');
-  win.setVibrancy(matte ? 'under-window' : null);
+  win.setVibrancy(matte ? 'hud' : null);
   // Zonder dicht vlak zou elke letter een eigen schaduw op het bureaublad werpen.
   win.setHasShadow(matte || amount === 0);
 }
