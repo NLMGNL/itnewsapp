@@ -10,6 +10,7 @@ const LANGUAGES = {
 
 const TEXTS = {
   nl: {
+    glass: 'Transparantie', glassA: 'A. Helder glas', glassB: 'B. Matglas', glassC: 'C. Hologram', glassD: 'D. Hologram op matglas',
     refresh: 'Ververs', updates: 'Updates', updateTo: 'Update {x}', language: 'Taal', tabs: 'Categorieën',
     search: 'Zoek op titel of bron', chooseCats: 'Kies categorieën', manageCats: 'Categorieën', addSource: 'Bron toevoegen',
     prevPage: '◀ vorige blz', nextPage: 'volgende blz ▶', prevShort: 'vorige blz', breakingLow: 'breaking', sourcesLow: 'bronnen', back: '◀ overzicht', openSite: 'open op site',
@@ -34,6 +35,7 @@ const TEXTS = {
     'e-url': 'Dit is geen geldige url.', 'e-http': 'De site antwoordt met fout {x}.', 'e-size': 'Het antwoord van de site is te groot.', 'e-timeout': 'De site reageert niet op tijd.', 'e-network': 'De site is niet bereikbaar.', 'e-notfeed': 'Dit adres geeft geen nieuwsfeed terug.', 'e-nofeed': 'Op deze site is geen nieuwsfeed (RSS of Atom) gevonden. Probeer het adres van de feed zelf.', 'e-category': 'Vul een categorie in.', 'e-duplicate': 'Deze bron staat al in de lijst.', 'e-gone': 'Dit artikel bestaat niet meer.', 'e-github': 'GitHub antwoordt met fout {x}.', 'e-damaged': 'De download is beschadigd en wordt niet gebruikt.', 'e-open': 'De DMG staat in Downloads, maar openen lukt niet: {x}', 'e-noupdate': 'Er is geen nieuwe versie.',
   },
   en: {
+    glass: 'Transparency', glassA: 'A. Clear glass', glassB: 'B. Frosted glass', glassC: 'C. Hologram', glassD: 'D. Hologram on frosted glass',
     refresh: 'Refresh', updates: 'Updates', updateTo: 'Update {x}', language: 'Language', tabs: 'Categories',
     search: 'Search title or source', chooseCats: 'Choose categories', manageCats: 'Categories', addSource: 'Add source',
     prevPage: '◀ previous page', nextPage: 'next page ▶', prevShort: 'previous page', breakingLow: 'breaking', sourcesLow: 'sources', back: '◀ overview', openSite: 'open on site',
@@ -58,6 +60,7 @@ const TEXTS = {
     'e-url': 'This is not a valid URL.', 'e-http': 'The site responds with error {x}.', 'e-size': 'The site’s response is too large.', 'e-timeout': 'The site is not responding in time.', 'e-network': 'The site cannot be reached.', 'e-notfeed': 'This address does not return a news feed.', 'e-nofeed': 'No news feed (RSS or Atom) was found on this site. Try the address of the feed itself.', 'e-category': 'Enter a category.', 'e-duplicate': 'This source is already in the list.', 'e-gone': 'This article no longer exists.', 'e-github': 'GitHub responds with error {x}.', 'e-damaged': 'The download is damaged and will not be used.', 'e-open': 'The DMG is in Downloads, but it cannot be opened: {x}', 'e-noupdate': 'There is no new version.',
   },
   fr: {
+    glass: 'Transparence', glassA: 'A. Verre clair', glassB: 'B. Verre dépoli', glassC: 'C. Hologramme', glassD: 'D. Hologramme sur verre dépoli',
     refresh: 'Actualiser', updates: 'Mises à jour', updateTo: 'Version {x}', language: 'Langue', tabs: 'Catégories',
     search: 'Titre ou source', chooseCats: 'Choisir les catégories', manageCats: 'Catégories', addSource: 'Ajouter une source',
     prevPage: '◀ page préc.', nextPage: 'page suiv. ▶', prevShort: 'page préc.', breakingLow: 'dernière minute', sourcesLow: 'sources', back: '◀ sommaire', openSite: 'ouvrir le site',
@@ -82,6 +85,7 @@ const TEXTS = {
     'e-url': 'Cette URL n’est pas valide.', 'e-http': 'Le site répond avec l’erreur {x}.', 'e-size': 'La réponse du site est trop volumineuse.', 'e-timeout': 'Le site ne répond pas à temps.', 'e-network': 'Le site est injoignable.', 'e-notfeed': 'Cette adresse ne renvoie pas de flux d’actualités.', 'e-nofeed': 'Aucun flux d’actualités (RSS ou Atom) trouvé sur ce site. Essayez l’adresse du flux lui-même.', 'e-category': 'Saisissez une catégorie.', 'e-duplicate': 'Cette source est déjà dans la liste.', 'e-gone': 'Cet article n’existe plus.', 'e-github': 'GitHub répond avec l’erreur {x}.', 'e-damaged': 'Le téléchargement est endommagé et ne sera pas utilisé.', 'e-open': 'Le DMG est dans Téléchargements, mais il ne s’ouvre pas : {x}', 'e-noupdate': 'Il n’y a pas de nouvelle version.',
   },
   de: {
+    glass: 'Transparenz', glassA: 'A. Klarglas', glassB: 'B. Milchglas', glassC: 'C. Hologramm', glassD: 'D. Hologramm auf Milchglas',
     refresh: 'Aktualisieren', updates: 'Updates', updateTo: 'Update {x}', language: 'Sprache', tabs: 'Kategorien',
     search: 'Titel oder Quelle suchen', chooseCats: 'Kategorien wählen', manageCats: 'Kategorien', addSource: 'Quelle hinzufügen',
     prevPage: '◀ vorige Seite', nextPage: 'nächste Seite ▶', prevShort: 'vorige Seite', breakingLow: 'eilmeldungen', sourcesLow: 'quellen', back: '◀ übersicht', openSite: 'website öffnen',

@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const ROW = 44; // hoogte van .row
 
-let st = { sources: [], categories: [], settings: { breakingCategories: [], breakingHours: 6 }, language: 'en', lastFetched: 0 };
+let st = { sources: [], categories: [], settings: { breakingCategories: [], breakingHours: 6, glass: { style: 'D', amount: 0 } }, language: 'en', lastFetched: 0 };
 let view = { type: 'all' }; // all | breaking | category | sources
 let page = 0;
 let total = 0;
@@ -418,6 +418,7 @@ function applyLanguage() {
   for (const e of document.querySelectorAll('[data-t-placeholder]')) e.placeholder = t(e.dataset.tPlaceholder);
   for (const e of document.querySelectorAll('[data-t-label]')) e.setAttribute('aria-label', t(e.dataset.tLabel));
   for (const o of $('brkHours').options) o.textContent = t('hours', Number(o.value));
+  $('glassButton').title = t('glass');
   const b = $('langButton');
   b.querySelector('img').src = `flags/${st.language}.svg`;
   b.querySelector('span').textContent = st.language.toUpperCase();
@@ -455,6 +456,43 @@ $('langMenu').onkeydown = (e) => {
   else return;
   e.preventDefault();
   e.stopPropagation();
+};
+
+/* ---- transparantie ---- */
+
+const START = 60; // stand van de schuif als je een stijl kiest terwijl hij op 0 staat
+
+function showGlass({ style, amount }) {
+  document.body.dataset.glass = style;
+  document.documentElement.style.setProperty('--t', amount / 100);
+  $('glassAmount').value = amount;
+  $('glassOut').textContent = $('glassButton').querySelector('span').textContent = `${amount}%`;
+  document.querySelector(`#glassStyles [value=${style}]`).checked = true;
+}
+
+// Tijdens het schuiven verandert alleen het beeld; opslaan gebeurt bij loslaten.
+// Tussen 0 en meer moet macOS het matglas aan- of uitzetten, dus dat gaat meteen door.
+function setGlass(change, save) {
+  const old = st.settings.glass;
+  const glass = { ...old, ...change };
+  st.settings.glass = glass;
+  showGlass(glass);
+  if (save || !old.amount !== !glass.amount) return ask(api.setGlass(glass));
+}
+
+function toggleGlass(open) {
+  $('glassPanel').hidden = !open;
+  $('glassButton').setAttribute('aria-expanded', String(open));
+  if (open) $('glassAmount').focus();
+}
+
+$('glassButton').onclick = () => toggleGlass($('glassPanel').hidden);
+$('glassAmount').oninput = guard((e) => setGlass({ amount: Number(e.target.value) }));
+$('glassAmount').onchange = guard((e) => setGlass({ amount: Number(e.target.value) }, true));
+$('glassStyles').onchange = guard((e) => setGlass({ style: e.target.value, amount: st.settings.glass.amount || START }, true));
+document.addEventListener('pointerdown', (e) => { if (!$('glass').contains(e.target)) toggleGlass(false); });
+$('glass').onkeydown = (e) => {
+  if (e.key === 'Escape' && !$('glassPanel').hidden) { toggleGlass(false); $('glassButton').focus(); e.stopPropagation(); }
 };
 
 /* ---- bediening ---- */
@@ -510,4 +548,4 @@ const tick = () => { $('clock').textContent = new Date().toLocaleTimeString(loca
 setInterval(tick, 1000);
 tick();
 document.body.classList.toggle('mac', api.mac);
-document.fonts.ready.then(guard(async () => { await loadState(); applyLanguage(); await render(); }));
+document.fonts.ready.then(guard(async () => { await loadState(); showGlass(st.settings.glass); applyLanguage(); await render(); }));

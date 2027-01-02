@@ -16,6 +16,7 @@ Heette de app bij jou nog **IT News App** (versie 1.0)? Verwijder die dan uit Ap
 - **Ververs** (⌘R): haalt nieuwe artikelen op van alle bronnen. Dat gebeurt ook bij het starten.
 - **Breaking news**: toont de nieuwste artikelen uit de categorieën die je kiest, van de laatste 1 tot 24 uur.
 - **Categorieën**: zet ze in je eigen volgorde door de tabbladen te slepen of met de knop **Categorieën**. Daar verwijder je ze ook; je kiest dan of de bronnen naar een andere categorie gaan of ook verdwijnen.
+- **Transparantie**: maak het venster doorzichtig met de schuif rechtsboven (0 tot 100%) en kies een stijl: helder glas, matglas, hologram of hologram op matglas. Staat in macOS **Verminder transparantie** aan, dan blijft het matglas dicht.
 - **Taal**: Nederlands, Engels, Frans of Duits, te kiezen met het vlaggetje rechtsboven. De artikelen zelf worden niet vertaald.
 - **Updates**: controleert of er een nieuwere versie is, downloadt die en opent de DMG.
 - **Bladzijden**: lange lijsten en artikelen zijn verdeeld in bladzijden.

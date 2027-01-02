@@ -15,6 +15,19 @@
   <span id="status" class="pill" role="status"></span>
   <button id="refresh" class="round" data-t="refresh"></button>
   <button id="update" class="round"></button>
+  <div id="glass">
+    <button id="glassButton" class="round" aria-haspopup="dialog" aria-expanded="false" data-t-label="glass"><i></i><span></span></button>
+    <div id="glassPanel" role="group" data-t-label="glass" hidden>
+      <label for="glassAmount"><span data-t="glass"></span><output id="glassOut" for="glassAmount"></output></label>
+      <input id="glassAmount" type="range" min="0" max="100">
+      <div id="glassStyles">
+        <label><input type="radio" name="glass" value="A"><span data-t="glassA"></span></label>
+        <label><input type="radio" name="glass" value="B"><span data-t="glassB"></span></label>
+        <label><input type="radio" name="glass" value="C"><span data-t="glassC"></span></label>
+        <label><input type="radio" name="glass" value="D"><span data-t="glassD"></span></label>
+      </div>
+    </div>
+  </div>
   <div id="lang">
     <button id="langButton" class="round" aria-haspopup="menu" aria-expanded="false"><img alt=""><span></span></button>
     <div id="langMenu" role="menu" hidden></div>

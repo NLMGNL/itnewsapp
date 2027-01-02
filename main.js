@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, Menu, net, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, session, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { Db } = require('./lib/db');
@@ -11,6 +11,7 @@ const { LANGUAGES, translate } = require('./renderer/i18n');
 const PAGE = path.join(__dirname, 'renderer', 'index.html');
 const SHORT = 1500; // staat er minder tekst in de feed, dan halen we het hele artikel op
 const PARALLEL = 6;
+const MAC = process.platform === 'darwin';
 
 app.setName('News & Update App');
 // De map houdt de oude naam van de app, zodat bronnen en artikelen van eerdere versies bewaard blijven.
@@ -125,6 +126,7 @@ handle('language', (code) => {
   db.set('language', code);
   buildMenu();
 });
+handle('glass', (o) => { db.saveGlass(o); applyGlass(); });
 handle('breaking:save', (o) => db.saveBreaking(o));
 handle('refresh', refresh);
 
@@ -144,18 +146,29 @@ handle('update:install', async () => {
 
 /* ---- venster en menu ---- */
 
+/** Het venster zelf is altijd doorzichtig; style.css bepaalt hoeveel je daarvan ziet. Alleen het matglas komt van macOS. */
+function applyGlass() {
+  if (!MAC || !win) return;
+  const { style, amount } = db.settings().glass;
+  const matte = amount > 0 && (style === 'B' || style === 'D');
+  win.setVibrancy(matte ? 'under-window' : null);
+  // Zonder dicht vlak zou elke letter een eigen schaduw op het bureaublad werpen.
+  win.setHasShadow(matte || amount === 0);
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1100, height: 820, minWidth: 880, minHeight: 520,
     title: app.name,
-    backgroundColor: '#000000',
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    ...(MAC ? { transparent: true, backgroundColor: '#00000000', visualEffectState: 'active' } : { backgroundColor: '#000000' }),
+    titleBarStyle: MAC ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 14, y: 15 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.on('closed', () => { win = null; });
+  applyGlass();
   win.loadFile(PAGE);
 }
 
@@ -182,11 +195,12 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } else createWindow(); });
   app.on('activate', () => { if (!win && db) createWindow(); });
-  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('window-all-closed', () => { if (!MAC) app.quit(); });
 
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
     db = new Db(path.join(app.getPath('userData'), 'nieuws.db'));
+    nativeTheme.themeSource = 'dark'; // donker matglas, ook als de Mac licht staat
     buildMenu();
     createWindow();
     win.webContents.once('did-finish-load', async () => {

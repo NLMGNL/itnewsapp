@@ -176,6 +176,15 @@ test('categorie verwijderen: met bronnen of bronnen verplaatsen', (t) => {
   assert.deepEqual([db.settings().breakingCategories, db.settings().categoryOrder], [[], ['Auto']]);
 });
 
+test('transparantie: standaard uit, grenzen en onbekende stijl', (t) => {
+  const db = memory(t);
+  assert.deepEqual(db.settings().glass, { style: 'D', amount: 0 });
+  db.saveGlass({ style: 'A', amount: 140.4 });
+  assert.deepEqual(db.settings().glass, { style: 'A', amount: 100 });
+  db.saveGlass({ style: 'x', amount: 'y' });
+  assert.deepEqual(db.settings().glass, { style: 'D', amount: 0 });
+});
+
 test('vertalingen zijn compleet en enkelvoud/meervoud klopt', () => {
   const keys = Object.keys(TEXTS.nl);
   for (const [lang, texts] of Object.entries(TEXTS)) {

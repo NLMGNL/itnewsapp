@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('api', {
   orderCategories: call('category:order'),
   removeCategory: call('category:remove'),
   setLanguage: call('language'),
+  setGlass: call('glass'),
   saveBreaking: call('breaking:save'),
   refresh: call('refresh'),
   updateCheck: call('update:check'),
